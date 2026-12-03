@@ -1,0 +1,4 @@
+# Vite 构建产物（/assets/* 下的 JS/CSS/图片文件名都带内容 hash，内容变则文件名变），
+# 可以长期缓存，不用每次重新验证。首页 HTML 不在这里改，仍由服务端控制。
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
