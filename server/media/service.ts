@@ -3,7 +3,7 @@ import { createDrizzleDb } from "@/database/drizzle";
 import { media, s3Config } from "@/database/drizzle/schema";
 import { appError } from "@/lib/app-error";
 import { parseS3Config, type S3Config } from "@/lib/config-schemas";
-import { createStorageClient, deleteMediaCache, objectRequestUrl, proxyUrl, storageFetchWithRetry } from "./storage-client";
+import { createStorageClient, deleteMediaCache, objectRequestUrl, proxyUrl, publicMediaBaseUrl, storageFetchWithRetry } from "./storage-client";
 import type { MediaConfigInput, MediaListQuery } from "./types";
 
 const MIME_EXTENSIONS: Record<string, string> = {
@@ -168,7 +168,7 @@ export async function uploadMedia(database: D1Database, runtime: Record<string, 
   if (!put.ok) appError("S3_UPLOAD_FAILED");
   const now = new Date();
   try {
-    const [row] = await createDrizzleDb(database).insert(media).values({ originalName: name, storedName, mimeType: mime, fileSize: bytes.byteLength, fileKey: key, url: proxyUrl(key), path: normalizePath(input.path), uploadedBy: input.uploadedBy, uploadedAt: now, updatedAt: now }).returning();
+    const [row] = await createDrizzleDb(database).insert(media).values({ originalName: name, storedName, mimeType: mime, fileSize: bytes.byteLength, fileKey: key, url: proxyUrl(key, publicMediaBaseUrl(runtime)), path: normalizePath(input.path), uploadedBy: input.uploadedBy, uploadedAt: now, updatedAt: now }).returning();
     return row!;
   } catch (error) {
     await client.fetch(objectRequestUrl(config, key), { method: "DELETE" });
