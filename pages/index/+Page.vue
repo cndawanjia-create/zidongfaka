@@ -157,7 +157,7 @@
         <div class="rounded-[14px] border bg-card p-5">
           <span class="grid size-8 place-items-center rounded-full bg-foreground text-sm font-extrabold text-background">2</span>
           <b class="mt-3 block text-base">填写邮箱并付款</b>
-          <p class="mt-1.5 text-sm text-muted-foreground">收货邮箱务必填对；支持支付宝、微信、USDT。</p>
+          <p class="mt-1.5 text-sm text-muted-foreground">收货邮箱务必填对；仅支持 USDT（HashPay），支持 TRC20、ERC20、BEP20、Polygon 网络。</p>
         </div>
         <div class="rounded-[14px] border bg-card p-5">
           <span class="grid size-8 place-items-center rounded-full bg-foreground text-sm font-extrabold text-background">3</span>
@@ -182,7 +182,7 @@
         </details>
         <details class="rounded-xl border bg-card">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 font-bold">支持哪些付款方式？<span class="shrink-0 text-xl text-muted-foreground">+</span></summary>
-          <p class="px-5 pb-4 text-sm leading-6 text-muted-foreground">支持支付宝、微信和 USDT（Arbitrum 网络）。下单页会显示当前可用的付款方式，以页面实际显示为准。</p>
+          <p class="px-5 pb-4 text-sm leading-6 text-muted-foreground">仅支持 USDT（HashPay），支持 TRC20、ERC20、BEP20、Polygon 网络。下单页会显示当前可用的付款方式，以页面实际显示为准。</p>
         </details>
         <details class="rounded-xl border bg-card">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 font-bold">买回去登录不上怎么办？<span class="shrink-0 text-xl text-muted-foreground">+</span></summary>
@@ -207,9 +207,8 @@
     <!-- 付款方式：放在售后说明和页脚之间，Logo 一排居中 -->
     <section class="mx-auto w-full max-w-6xl px-5 pt-8">
       <div class="flex flex-wrap items-center justify-center gap-x-10 gap-y-3 py-2">
-        <span class="flex items-center gap-2 text-[15px] font-bold"><span class="grid size-6 place-items-center rounded bg-[#1677ff] text-[13px] font-black text-white">支</span>Alipay</span>
-        <span class="flex items-center gap-2 text-[15px] font-bold"><span class="grid size-6 place-items-center rounded-full bg-[#07c160] text-[13px] font-black text-white">微</span>WeChat Pay</span>
-        <span class="flex items-center gap-2 text-[15px] font-bold"><span class="grid size-6 place-items-center rounded-full bg-[#26a17b] text-[13px] font-black text-white">₮</span>USDT</span>
+        <span class="flex items-center gap-2 text-[15px] font-bold"><span class="grid size-6 place-items-center rounded-full bg-[#26a17b] text-[13px] font-black text-white">₮</span>USDT（HashPay）</span>
+        <span class="text-[13px] text-muted-foreground">支持 TRC20 / ERC20 / BEP20 / Polygon</span>
       </div>
     </section>
 
