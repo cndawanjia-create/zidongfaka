@@ -67,6 +67,10 @@ function getApp() {
       if (Number.isFinite(cachedAt) && Date.now() - cachedAt < HOMEPAGE_CACHE_TTL_MS) {
         const headers = new Headers(cached.headers);
         headers.delete(homepageCacheTimestampHeader());
+        // 返回给浏览器/CDN 的副本必须标 no-store，否则 Cloudflare 边缘会按
+        // 默认 4 小时把首页 HTML 再缓存一层，改价后最长 4 小时才更新。
+        // 60 秒逻辑只由上面 x-yy-cached-at 的时间戳控制，不依赖 CDN。
+        headers.set("cache-control", "no-store, max-age=0");
         return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
       }
       await cache.delete(key).catch(() => undefined);
