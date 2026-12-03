@@ -3,6 +3,11 @@
 	"name": "cffk",
 	"compatibility_date": "2026-03-12",
 	"keep_vars": true,
+	"vars": {
+		// R2 图片直出域名（需先在 Cloudflare 把该域名绑定到 shop-media 存储桶）。
+		// 未绑定前不要部署包含此变量的代码，否则图片地址会指向未生效的域名。
+		"MEDIA_PUBLIC_BASE_URL": "https://img.dawanjia.ccwu.cc"
+	},
 	"main": "vike:server-entry",
 	"send_email": [
 		{

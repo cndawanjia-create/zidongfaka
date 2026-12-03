@@ -11,6 +11,7 @@ import { PaymentLogService } from "./payment/log-service";
 import { getTurnstileConfig } from "@/lib/turnstile-config";
 import { env } from "./env";
 import { handleDujiaoSupplierCallback } from "./supplier/callback";
+import { HOMEPAGE_CACHE_TTL_MS, homepageCacheKey, homepageCacheTimestampHeader, isAnonymousHomepageRequest } from "./homepage-cache";
 
 function getApp() {
   const app = new Hono<{ Bindings: Record<string, unknown> & { DB: D1Database } }>();
@@ -47,6 +48,42 @@ function getApp() {
   app.get("/api/security/turnstile", (context) => {
     const config = getTurnstileConfig(env);
     return context.json({ enabled: config.enabled, siteKey: config.enabled ? config.siteKey : null });
+  });
+  // 首页 60 秒边缘缓存：只缓存匿名裸首页的 SSR 响应。命中时直接返回缓存，
+  // 未命中时正常渲染，成功返回的 200 text/html 再写入 Cache API。
+  // 写入时用 x-yy-cached-at 做自己的过期判断，不依赖运行时的缓存过期语义；
+  // 响应带 set-cookie（登录态变化）时绝不缓存。
+  app.use(async (context, next) => {
+    const request = context.req.raw;
+    if (typeof caches === "undefined" || !isAnonymousHomepageRequest(request)) {
+      await next();
+      return;
+    }
+    const cache = (caches as unknown as { default: Cache }).default;
+    const key = homepageCacheKey(request);
+    const cached = await cache.match(key).catch(() => null);
+    if (cached) {
+      const cachedAt = Number(cached.headers.get(homepageCacheTimestampHeader()) ?? "");
+      if (Number.isFinite(cachedAt) && Date.now() - cachedAt < HOMEPAGE_CACHE_TTL_MS) {
+        const headers = new Headers(cached.headers);
+        headers.delete(homepageCacheTimestampHeader());
+        return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
+      }
+      await cache.delete(key).catch(() => undefined);
+    }
+    await next();
+    const response = context.res;
+    if (response.status !== 200) return;
+    if (!(response.headers.get("content-type") ?? "").includes("text/html")) return;
+    if (response.headers.get("set-cookie")) return;
+    const clone = response.clone();
+    const headers = new Headers(clone.headers);
+    headers.set("cache-control", "public, max-age=60");
+    headers.set(homepageCacheTimestampHeader(), String(Date.now()));
+    const stored = new Response(clone.body, { status: clone.status, statusText: clone.statusText, headers });
+    const put = cache.put(key, stored).catch(() => undefined);
+    if (context.executionCtx) context.executionCtx.waitUntil(put);
+    else void put;
   });
   vike(app, [betterAuthSessionMiddleware, betterAuthHandler, telefuncHandler]);
   return app;

@@ -143,7 +143,8 @@ async function countAvailableCardStockBySku(db: ReturnType<typeof createDrizzleD
 
 export async function getPublicCatalog(database: D1Database): Promise<PublicCatalog> {
   const db = createDrizzleDb(database);
-  const [categories, products] = await Promise.all([
+  // 第一批：分类、商品、站点配置三者互不依赖，并行查。
+  const [categories, products, site] = await Promise.all([
     db
       .select({
         id: category.id,
@@ -169,29 +170,33 @@ export async function getPublicCatalog(database: D1Database): Promise<PublicCata
       .innerJoin(category, and(eq(productV2.categoryId, category.id), eq(category.status, "ACTIVE")))
       .where(eq(productV2.status, "ACTIVE"))
       .orderBy(asc(productV2.sort), asc(productV2.id)),
+    getSiteSettings(database),
   ]);
 
   const categoryIds = [...new Set(products.flatMap((item) => (item.categoryId === null ? [] : [item.categoryId])))];
-  const categoryRows = categoryIds.length
-    ? await db
-        .select({ id: category.id, name: category.name, slug: category.slug, translationsJson: category.translationsJson })
-        .from(category)
-        .where(and(eq(category.status, "ACTIVE"), inArray(category.id, categoryIds)))
-    : [];
-  const categoryNameById = new Map(categoryRows.map((item) => [item.id, categoryNameMap(item)]));
   const itemIds = products.map((item) => item.id);
-  const skuRows = itemIds.length
-    ? await db.select({ productId: productSku.productId, id: productSku.id, price: productSku.price, deliveryType: productSku.deliveryType, physicalStock: productSku.physicalStock, minBuy: productSku.minBuy, maxBuy: productSku.maxBuy })
-      .from(productSku)
-      .where(and(inArray(productSku.productId, itemIds), eq(productSku.status, "ACTIVE")))
-      .orderBy(asc(productSku.sort), asc(productSku.id))
-    : [];
+  // 第二批：分类名和 SKU 都只依赖 products，并行查。
+  const [categoryRows, skuRows] = await Promise.all([
+    categoryIds.length
+      ? db
+          .select({ id: category.id, name: category.name, slug: category.slug, translationsJson: category.translationsJson })
+          .from(category)
+          .where(and(eq(category.status, "ACTIVE"), inArray(category.id, categoryIds)))
+      : Promise.resolve([]),
+    itemIds.length
+      ? db.select({ productId: productSku.productId, id: productSku.id, price: productSku.price, deliveryType: productSku.deliveryType, physicalStock: productSku.physicalStock, minBuy: productSku.minBuy, maxBuy: productSku.maxBuy })
+          .from(productSku)
+          .where(and(inArray(productSku.productId, itemIds), eq(productSku.status, "ACTIVE")))
+          .orderBy(asc(productSku.sort), asc(productSku.id))
+      : Promise.resolve([]),
+  ]);
+  const categoryNameById = new Map(categoryRows.map((item) => [item.id, categoryNameMap(item)]));
   const primaryByProduct = new Map<number, typeof skuRows[number]>();
   for (const sku of skuRows) if (!primaryByProduct.has(sku.productId)) primaryByProduct.set(sku.productId, sku);
-  const site = await getSiteSettings(database);
   const currency = storeCurrency(site);
   const exchangeRate = storeExchangeRate(site);
   const cardSkuIds = skuRows.filter((sku) => sku.deliveryType === "CARD_AUTO").map((sku) => sku.id);
+  // 卡密库存仍依赖 skuRows，只能放在最后查。
   const cardStockRows = cardSkuIds.length ? await db.select({ productSkuId: card.productSkuId, availableStock: sql<number>`count(*)` }).from(card).where(and(inArray(card.productSkuId, cardSkuIds), eq(card.status, "UNUSED"))).groupBy(card.productSkuId) : [];
   const cardStockBySkuId = new Map(cardStockRows.map((item) => [item.productSkuId, item.availableStock]));
 

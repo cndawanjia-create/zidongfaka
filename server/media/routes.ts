@@ -6,7 +6,7 @@ import { errorCode } from "@/lib/app-error";
 import type { RuntimeAdapter } from "@universal-middleware/core";
 import { isRoot } from "@/server/admin";
 import { getRequestSession } from "@/server/better-auth-handler";
-import { canonicalProxyRequest, cleanFileKey, fileKeyFromProxyPath, objectRequestUrl, readMediaCache, storageFetchWithRetry, writeMediaCache } from "./storage-client";
+import { canonicalProxyRequest, cleanFileKey, fileKeyFromProxyPath, objectRequestUrl, proxyUrl, publicMediaBaseUrl, readMediaCache, storageFetchWithRetry, writeMediaCache } from "./storage-client";
 import { getMediaConfig, uploadMedia } from "./service";
 
 const MAX_REQUEST_BYTES = 10 * 1024 * 1024 + 1024 * 1024;
@@ -54,6 +54,10 @@ export function registerMediaRoutes(app: Hono<{ Bindings: Bindings }>) {
     if (new URL(request.url).search) return context.text("Not Found", 404);
     const fileKey = cleanFileKey(fileKeyFromProxyPath(context.req.path) ?? "");
     if (!fileKey) return context.text("Not Found", 404);
+    // R2 直出域名已配置：数据库里已存的旧代理地址直接 302 跳到直出 URL，
+    // 不查 D1、不读缓存。用 302 而不用 301，万一直出域名失效还能改回代理。
+    const directBase = publicMediaBaseUrl(context.env);
+    if (directBase) return context.redirect(proxyUrl(fileKey, directBase), 302);
     const [record] = await createDrizzleDb(context.env.DB).select().from(media).where(eq(media.fileKey, fileKey)).limit(1);
     if (!record) return context.text("Not Found", 404);
     const cache = (caches as unknown as { default: Cache }).default;

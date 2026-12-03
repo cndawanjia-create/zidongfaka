@@ -10,8 +10,21 @@ export function objectRequestUrl(config: S3Config, key: string) {
   return endpoint.toString();
 }
 
-export function proxyUrl(key: string) {
-  return `/media/proxy/${key.split("/").map(encodeURIComponent).join("/")}`;
+// R2 自定义域名直出（环境变量 MEDIA_PUBLIC_BASE_URL，例如
+// https://img.dawanjia.ccwu.cc）。未设置时返回空，由调用方走 /media/proxy/。
+export function publicMediaBaseUrl(runtime: Record<string, unknown> | undefined): string | null {
+  const value = runtime?.MEDIA_PUBLIC_BASE_URL;
+  if (typeof value !== "string") return null;
+  const base = value.trim().replace(/\/+$/, "");
+  return base || null;
+}
+
+export function proxyUrl(key: string, publicBaseUrl?: string | null) {
+  const encodedKey = key.split("/").map(encodeURIComponent).join("/");
+  const base = (publicBaseUrl ?? "").trim().replace(/\/+$/, "");
+  // 直出域名已配置时返回 R2 直出地址，否则保持原有的站内代理地址。
+  // 注意：不带第二个参数的调用（如缓存键）永远得到代理地址。
+  return base ? `${base}/${encodedKey}` : `/media/proxy/${encodedKey}`;
 }
 
 export function fileKeyFromProxyPath(pathname: string) {
