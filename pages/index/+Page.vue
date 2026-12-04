@@ -216,7 +216,7 @@
       <StorefrontFooter />
     </div>
 
-    <Dialog :open="noticePopupOpen" @update:open="closeNoticePopup">
+    <Dialog v-if="noticePopupOpen" :open="noticePopupOpen" @update:open="closeNoticePopup">
       <DialogContent class="max-w-lg">
         <DialogHeader>
           <DialogTitle>{{ messages.storefront.noticeTitle }}</DialogTitle>
@@ -231,7 +231,7 @@
 </template>
 
 <script lang="ts" setup>
-import { computed, onMounted, ref } from "vue";
+import { computed, defineAsyncComponent, onMounted, ref } from "vue";
 import { PackageOpenIcon, SearchIcon } from "@lucide/vue";
 import logoUrl from "@/assets/logo.svg?url";
 import defaultProductImage from "@/assets/product_img.jpg?url";
@@ -241,7 +241,15 @@ import PublicNav from "@/components/storefront/PublicNav.vue";
 import StorefrontFooter from "@/components/storefront/StorefrontFooter.vue";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+// 公告弹窗默认不打开，Dialog（含 reka-ui）改成异步加载，首屏不拉这部分代码；
+// 配合模板上的 v-if，只有真的弹出公告时才请求这个 chunk。
+const loadDialogModule = () => import("@/components/ui/dialog");
+const Dialog = defineAsyncComponent(() => loadDialogModule().then((m) => m.Dialog));
+const DialogClose = defineAsyncComponent(() => loadDialogModule().then((m) => m.DialogClose));
+const DialogContent = defineAsyncComponent(() => loadDialogModule().then((m) => m.DialogContent));
+const DialogFooter = defineAsyncComponent(() => loadDialogModule().then((m) => m.DialogFooter));
+const DialogHeader = defineAsyncComponent(() => loadDialogModule().then((m) => m.DialogHeader));
+const DialogTitle = defineAsyncComponent(() => loadDialogModule().then((m) => m.DialogTitle));
 import { Input } from "@/components/ui/input";
 import type { Data } from "./+data.server";
 import CurrencyHint from "@/components/storefront/CurrencyHint.vue";
