@@ -4,6 +4,7 @@ import { createDrizzleDb } from "@/database/drizzle";
 import { SITE_TRANSLATION_FIELDS, readContentTranslations } from "@/lib/content-translations";
 import { buildLocalizedOptionalText, buildLocalizedText, type LocalizedNullableText, type LocalizedText } from "@/lib/i18n/localized-text";
 import { BASE_CURRENCY, isCurrencyCode, isValidExchangeRate, type CurrencyCode } from "@/lib/money";
+import { rewriteProxyUrlToDirectUrl } from "@/server/media/storage-client";
 
 export { SITE_TRANSLATION_FIELDS };
 
@@ -76,14 +77,15 @@ export function invalidateSiteSettings(_database?: D1Database) {
   settingsCache = null;
 }
 
-export function toPublicSiteSettings(record: SiteSettingRecord): PublicSiteSettings {
+export function toPublicSiteSettings(record: SiteSettingRecord, publicBaseUrl?: string | null): PublicSiteSettings {
   const translations = readContentTranslations(record.translationsJson, SITE_TRANSLATION_FIELDS);
+  const logo = rewriteProxyUrlToDirectUrl(record.logo, publicBaseUrl);
   return {
     name: record.siteName,
     subtitle: buildLocalizedOptionalText(record.siteSubtitle, translations, "subtitle"),
     siteUrl: record.siteUrl,
-    logo: record.logo,
-    logoIcon: record.logoIcon || record.logo,
+    logo,
+    logoIcon: rewriteProxyUrlToDirectUrl(record.logoIcon || record.logo, publicBaseUrl),
     notice: buildLocalizedOptionalText(record.notice, translations, "notice"),
     noticePopupEnabled: record.noticePopupEnabled === true,
     supportContact: buildLocalizedText(record.supportContact?.trim() || DEFAULT_SUPPORT_CONTACT, translations, "supportContact"),
