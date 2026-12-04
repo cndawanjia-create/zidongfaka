@@ -3,12 +3,13 @@ import { env } from "@/server/env";
 import { resolveHeadersLocale } from "@/lib/i18n/locale";
 import { buildLocalizedOptionalText, buildLocalizedText } from "@/lib/i18n/localized-text";
 import { DEFAULT_FOOTER_TEXT, DEFAULT_SUPPORT_CONTACT, getSiteSettings, toPublicSiteSettings } from "@/server/site/public-settings";
+import { publicMediaBaseUrl } from "@/server/media/storage-client";
 
 export async function onBeforeRender(pageContext: PageContextServer) {
   const locale = resolveHeadersLocale(pageContext.headers as Record<string, string | undefined> | undefined);
 
   try {
-    return { pageContext: { site: toPublicSiteSettings(await getSiteSettings(env.DB)), locale } };
+    return { pageContext: { site: toPublicSiteSettings(await getSiteSettings(env.DB), publicMediaBaseUrl(env)), locale } };
   } catch {
     return {
       pageContext: {
