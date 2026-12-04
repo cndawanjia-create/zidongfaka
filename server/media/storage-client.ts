@@ -27,6 +27,17 @@ export function proxyUrl(key: string, publicBaseUrl?: string | null) {
   return base ? `${base}/${encodedKey}` : `/media/proxy/${encodedKey}`;
 }
 
+// 把已存的站内代理图片地址改写成 R2 直出地址，省掉 /media/proxy/ 的 302 跳转。
+// 直出域名未配置、或地址不是代理地址时原样返回；数据库里的旧地址不动。
+export function rewriteProxyUrlToDirectUrl(url: string | null, publicBaseUrl?: string | null): string | null {
+  if (!url) return url;
+  const base = (publicBaseUrl ?? "").trim().replace(/\/+$/, "");
+  if (!base) return url;
+  const prefix = "/media/proxy/";
+  if (!url.startsWith(prefix)) return url;
+  return `${base}/${url.slice(prefix.length)}`;
+}
+
 export function fileKeyFromProxyPath(pathname: string) {
   const prefix = "/media/proxy/";
   return pathname.startsWith(prefix) ? pathname.slice(prefix.length) : null;
