@@ -1,9 +1,10 @@
 import { env } from "cloudflare:workers";
 import { getPublicCatalog } from "@/server/catalog/public";
+import { publicMediaBaseUrl } from "@/server/media/storage-client";
 import { withServerDataErrorHandling } from "@/server/error-handling";
 
 export type Data = Awaited<ReturnType<typeof data>>;
 
 export async function data() {
-  return withServerDataErrorHandling("page data: index", {}, () => getPublicCatalog(env.DB));
+  return withServerDataErrorHandling("page data: index", {}, () => getPublicCatalog(env.DB, publicMediaBaseUrl(env)));
 }

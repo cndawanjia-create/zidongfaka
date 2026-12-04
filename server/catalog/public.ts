@@ -6,6 +6,7 @@ import { displayCategoryName } from "@/lib/i18n/category-names";
 import { buildLocalizedOptionalText, buildLocalizedText, type LocalizedNullableText, type LocalizedText } from "@/lib/i18n/localized-text";
 import { convertFromBaseMinor, formatMinor, type CurrencyCode } from "@/lib/money";
 import { getSiteSettings, storeCurrency, storeExchangeRate } from "@/server/site/public-settings";
+import { rewriteProxyUrlToDirectUrl } from "@/server/media/storage-client";
 
 export type PublicSku = {
   id: number;
@@ -64,7 +65,7 @@ function categoryNameMap(item: { slug: string | null; name: string; translations
   };
 }
 
-export async function getPublicProductDetail(database: D1Database, slug: string): Promise<PublicProductDetail | null> {
+export async function getPublicProductDetail(database: D1Database, slug: string, publicBaseUrl?: string | null): Promise<PublicProductDetail | null> {
   const normalizedSlug = slug.trim().toLowerCase();
   if (!normalizedSlug) return null;
 
@@ -119,7 +120,7 @@ export async function getPublicProductDetail(database: D1Database, slug: string)
     name: buildLocalizedText(item.name, translations, "name"),
     slug: item.slug,
     subtitle: buildLocalizedOptionalText(item.subtitle, translations, "subtitle"),
-    coverImage: item.coverImage,
+    coverImage: rewriteProxyUrlToDirectUrl(item.coverImage, publicBaseUrl),
     description: buildLocalizedOptionalText(item.description, translations, "description"),
     purchaseNote: item.purchaseNote,
     manualDeliveryHint: item.manualDeliveryHint,
@@ -141,7 +142,7 @@ async function countAvailableCardStockBySku(db: ReturnType<typeof createDrizzleD
   return result?.count ?? 0;
 }
 
-export async function getPublicCatalog(database: D1Database): Promise<PublicCatalog> {
+export async function getPublicCatalog(database: D1Database, publicBaseUrl?: string | null): Promise<PublicCatalog> {
   const db = createDrizzleDb(database);
   // 第一批：分类、商品、站点配置三者互不依赖，并行查。
   const [categories, products, site] = await Promise.all([
@@ -221,7 +222,7 @@ export async function getPublicCatalog(database: D1Database): Promise<PublicCata
         name: buildLocalizedText(item.name, translations, "name"),
         slug: item.slug,
         subtitle: buildLocalizedOptionalText(item.subtitle, translations, "subtitle"),
-        coverImage: item.coverImage,
+        coverImage: rewriteProxyUrlToDirectUrl(item.coverImage, publicBaseUrl),
         price: formatMinor(priceMinor, currency),
         priceMinor,
         currency,
